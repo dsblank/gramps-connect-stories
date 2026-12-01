@@ -14,11 +14,15 @@ export interface PlayerColors {
   panel: string;
 }
 
-/** The marks' blue clears 3:1 against both surfaces. */
+/** Gramps Connect's own colors (--gc-surface, --gc-text, --gc-text-muted,
+ * --gc-border, --gc-series-1), copied because this package is published
+ * on its own and can't import the app's design/tokens.ts. The app's
+ * storyColors test fails if they drift apart. The marks' blue clears 3:1
+ * against both surfaces; muted text clears 4.5:1. */
 export function defaultColors(dark: boolean): PlayerColors {
   return dark
-    ? { surface: "#242424", text: "#c9c9c9", muted: "#828282", border: "#424242", mark: "#3987e5", panel: "rgb(20,20,20)" }
-    : { surface: "#ffffff", text: "#000000", muted: "#868e96", border: "#dee2e6", mark: "#2a78d6", panel: "rgb(255,255,255)" };
+    ? { surface: "#242424", text: "#c9c9c9", muted: "#a0a0a0", border: "#424242", mark: "#3987e5", panel: "rgb(20,20,20)" }
+    : { surface: "#ffffff", text: "#000000", muted: "#59636e", border: "#ced4da", mark: "#2a78d6", panel: "rgb(255,255,255)" };
 }
 
 /** A map pin (round top, point at the bottom) in a 24x24 box with its tip
