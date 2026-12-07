@@ -37,6 +37,7 @@ import { mapStyleUrl } from "../player/mapStyles.js";
 import { defaultColors } from "../player/theme.js";
 import { mapEditorStringsFor, type MapEditorStrings } from "./mapEditorStrings.js";
 import { browserLanguages } from "./strings.js";
+import { newId } from "../newId.js";
 
 type DrawMode = "point" | "linestring" | "polygon" | "rectangle" | "select";
 
@@ -1153,7 +1154,7 @@ export const MapEditor = forwardRef<MapEditorHandle, MapEditorProps>(function Ma
       sessionRef.current = session;
       for (const geometry of showShapes(session, session)) extendBounds(bounds, geometry);
     }
-    const drafts = initial.overlays.map((overlay): ImageOverlayDraft => ({ ...overlay, id: crypto.randomUUID() }));
+    const drafts = initial.overlays.map((overlay): ImageOverlayDraft => ({ ...overlay, id: newId() }));
     setOverlays(drafts);
     for (const draft of drafts) {
       // One image that won't load shouldn't keep the rest from editing.
@@ -1287,7 +1288,7 @@ export const MapEditor = forwardRef<MapEditorHandle, MapEditorProps>(function Ma
       const topLeft = map.unproject([centerScreen.x - halfWidthPx, centerScreen.y - halfHeightPx]);
       const bottomRight = map.unproject([centerScreen.x + halfWidthPx, centerScreen.y + halfHeightPx]);
       const draft: ImageOverlayDraft = {
-        id: crypto.randomUUID(),
+        id: newId(),
         image,
         ...(name?.trim() ? { name: name.trim() } : {}),
         corners: [
