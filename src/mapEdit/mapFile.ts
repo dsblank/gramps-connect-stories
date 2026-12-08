@@ -106,9 +106,18 @@ export function overlaySourceOfText(text: string): string | undefined {
  * feature. `[]` for anything else (a Point, a bare LineString route, ...),
  * meaning "not a region" to every caller below. */
 export function polygonRingsOf(feature: Feature): Position[][] {
-  if (feature.geometry?.type === "Polygon") return [feature.geometry.coordinates[0]];
-  if (feature.geometry?.type === "GeometryCollection") {
-    return feature.geometry.geometries.filter((g) => g.type === "Polygon").map((g) => g.coordinates[0]);
+  const geometry = feature.geometry;
+  if (geometry?.type === "Polygon") return [geometry.coordinates[0]];
+  // A GeoJSON overlay (what this app writes now, see mapItemToGeoJson, and
+  // what a Wikidata/Commons outline arrives as) keeps a disjoint shape as a
+  // real MultiPolygon: one outer ring per part.
+  if (geometry?.type === "MultiPolygon") return geometry.coordinates.map((polygon) => polygon[0]);
+  if (geometry?.type === "GeometryCollection") {
+    return geometry.geometries.flatMap((g) => {
+      if (g.type === "Polygon") return [g.coordinates[0]];
+      if (g.type === "MultiPolygon") return g.coordinates.map((polygon) => polygon[0]);
+      return [];
+    });
   }
   return [];
 }
