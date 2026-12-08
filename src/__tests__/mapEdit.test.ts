@@ -148,6 +148,17 @@ describe("isKmlRegion", () => {
     , true);
   });
 
+  it("accepts a MultiPolygon (a country or state outline saved as GeoJSON)", () => {
+    assert.equal(
+      isKmlRegion(
+        feature({
+          type: "MultiPolygon",
+          coordinates: [[[[0, 0], [1, 0], [1, 1], [0, 0]]], [[[10, 10], [11, 10], [11, 11], [10, 10]]]],
+        })
+      )
+    , true);
+  });
+
   it("rejects a GeometryCollection with no Polygon sub-geometry", () => {
     assert.equal(
       isKmlRegion(
