@@ -58,15 +58,15 @@ const ENGLISH: PageStrings = {
 const TABLE: Record<string, PageStrings> = {
   de: {
     pageTitle: "Geschichten-Editor",
-    landingBefore: "Bearbeiten Sie eine Familiengeschichte (",
+    landingBefore: "Bearbeite eine Familiengeschichte (",
     landingAfter: "): Titel, Daten, Orte, Texte und Fotos ihrer Folien und deren Reihenfolge. "
-      + "Ihre Geschichte bleibt auf Ihrem Computer: Nichts wird hochgeladen.",
+      + "Deine Geschichte bleibt auf deinem Computer: Nichts wird hochgeladen.",
     openStory: "Geschichte öffnen…",
     newStory: "Neue Geschichte",
     backToViewer: "Zurück zum Geschichten-Betrachter",
     storyFiles: "Geschichte",
     untitledStory: "Geschichte ohne Titel",
-    draftNotKept: "Dieser Browser behält Ihre Änderungen nicht bis zum nächsten Besuch: Speichern Sie, bevor Sie die Seite schließen.",
+    draftNotKept: "Dieser Browser behält deine Änderungen nicht bis zum nächsten Besuch: Speichere, bevor du die Seite schließt.",
     unsaved: "Ungespeicherte Änderungen",
     open: "Öffnen…",
     new: "Neu",
