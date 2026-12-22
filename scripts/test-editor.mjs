@@ -243,6 +243,21 @@ try {
   await page.getByText("EDTF 1850").waitFor();
   await page.getByRole("button", { name: "Done" }).click();
   await page.getByText("This place also has a shape, a map overlay.").waitFor();
+  // A new area's own dates (in German, as the story is by now): read as they're typed, kept as the last usable
+  // one while they can't be.
+  await page.getByRole("button", { name: "Edit map" }).click();
+  await page.getByRole("button", { name: "Rectangle", exact: true }).click();
+  const [left, top] = [500, 300];
+  await page.mouse.click(left, top);
+  await page.mouse.move(left + 60, top + 40, { steps: 5 });
+  await page.mouse.click(left + 120, top + 80);
+  const datesField = page.getByRole("textbox", { name: "Years it shows" });
+  await datesField.fill("von 1850 bis 1900");
+  await page.getByPlaceholder("Region name (optional)").fill("Field");
+  await datesField.fill("irgendwann");
+  await page.getByText("Not a date the map can use").waitFor();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByText("This place also has a shape, a map overlay.").waitFor();
 
   // An empty story title is a problem, and Save waits for it.
   await page.getByText("Title, language and map").click();
@@ -291,10 +306,11 @@ try {
   // The baptism's map: its shape, the imported route, and the scan.
   const baptismMap = saved.doc.slides[1].place;
   assert.equal(baptismMap.geometry.type, "FeatureCollection");
-  assert.deepEqual(baptismMap.geometry.features.map((f) => [f.geometry.type, f.properties.name]), [["Polygon", "Grossmünster"], ["LineString", "Procession"]]);
+  assert.deepEqual(baptismMap.geometry.features.map((f) => [f.geometry.type, f.properties.name]), [["Polygon", "Grossmünster"], ["LineString", "Procession"], ["Polygon", "Field"]]);
+  assert.deepEqual(baptismMap.geometry.features.map((f) => f.properties.timespan), [undefined, undefined, { begin: "1850", end: "1900" }]);
   // A shape keeps the color it came with (the route's file stroke), and
   // one without a color or opacity is saved without one.
-  assert.deepEqual(baptismMap.geometry.features.map((f) => [f.properties.color, f.properties.opacity]), [[undefined, undefined], ["#aa0000", undefined]]);
+  assert.deepEqual(baptismMap.geometry.features.slice(0, 2).map((f) => [f.properties.color, f.properties.opacity]), [[undefined, undefined], ["#aa0000", undefined]]);
   assert.equal(baptismMap.overlays.length, 1);
   assert.deepEqual(Object.keys(baptismMap.overlays[0]).sort(), ["corners", "date", "media", "order"]);
   assert.deepEqual(baptismMap.overlays[0].date, { text: "1850", edtf: "1850" });

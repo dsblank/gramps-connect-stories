@@ -13,6 +13,9 @@ export interface MapEditorStrings {
   editOptions: string;
   labelText: string;
   regionName: string;
+  shapeDates: string;
+  shapeDatesHint: string;
+  shapeDatesUnreadable: string;
   fillOpacity: string;
   scale: string;
   transform: string;
@@ -64,6 +67,9 @@ export const MAP_EDITOR_ENGLISH: MapEditorStrings = {
   editOptions: "Edit Options",
   labelText: "Label text",
   regionName: "Region name (optional)",
+  shapeDates: "Years it shows",
+  shapeDatesHint: "e.g. 1850, or from 1850 to 1880. Historical maps hide it outside them. Leave empty to always show it.",
+  shapeDatesUnreadable: "Not a date the map can use",
   fillOpacity: "Fill opacity",
   scale: "Scale",
   transform: "Transform",

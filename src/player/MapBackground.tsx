@@ -9,8 +9,9 @@ import * as maplibregl from "maplibre-gl";
 // pin sits in normal flow at the top left instead of on its coordinate.
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as MapLibreMap, Marker as MapLibreMarker } from "maplibre-gl";
-import type { FeatureCollection, GeoJSON } from "geojson";
+import type { Feature, FeatureCollection, GeoJSON } from "geojson";
 import type { Overlay, Place } from "../types.js";
+import { shapesInYear } from "../shapeDates.js";
 import { dateCoversYear } from "./dates.js";
 import { placeBounds, placeCenter, type StoryPlaces } from "./geo.js";
 import { applyOhmYear, crossfadeStyleSwap, mapStyleKey, mapStyleUrl } from "./mapStyles.js";
@@ -85,6 +86,14 @@ const placeDots = (overview: StoryPlaces | null): FeatureCollection => ({
     type: "Feature", properties: {}, geometry: { type: "Point", coordinates },
   })),
 });
+
+/** A place's shapes, less any whose own dates leave them off the map now. */
+function shapesForYear(place: Place | undefined, year: number | null): GeoJSON {
+  const geometry = place?.geometry as GeoJSON | undefined;
+  if (geometry?.type !== "FeatureCollection") return geometry ?? EMPTY;
+  const shown = shapesInYear(geometry.features as Feature[], year);
+  return { ...geometry, features: geometry.features.filter((_, i) => shown[i]) };
+}
 
 export function MapBackground({ initialCenter, current, dark, colors, panelFraction, ohmYear, resolveMedia }: {
   initialCenter: [number, number];
@@ -233,15 +242,16 @@ export function MapBackground({ initialCenter, current, dark, colors, panelFract
   const place = current.place;
 
   // The current slide's shape, or the overview's dots. Re-supplied after each style load, since a
-  // swap empties the source.
+  // swap empties the source, and for a new map year, since shapes can have
+  // dates of their own.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
     const source = map.getSource(SHAPE_SOURCE) as GeoJSONSource | undefined;
-    source?.setData((place?.geometry as GeoJSON | undefined) ?? EMPTY);
+    source?.setData(shapesForYear(place, ohmYear));
     const dots = map.getSource(PLACES_SOURCE) as GeoJSONSource | undefined;
     dots?.setData(placeDots(current.overview));
-  }, [ready, current.key, place, current.overview]);
+  }, [ready, current.key, place, current.overview, ohmYear]);
 
   // Camera: once per slide (see moveCamera). Keyed to the slide, not to `ready`, so a
   // map-mode switch never yanks the view back from wherever the viewer

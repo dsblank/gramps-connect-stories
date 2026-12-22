@@ -2,15 +2,15 @@
 // from a KML, GPX or GeoJSON file) and scanned old maps laid over it, each
 // with the years it shows. Works on a copy: Done hands the editor the
 // place and any images added, as one change; Cancel drops them.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionIcon, Box, Button, Group, Modal, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import type { MediaItem, Place, StoryDate, StoryDoc } from "../types.js";
 import { optimizeImage } from "../image.js";
 import { mapFileText, parseMapFile } from "../mapEdit/index.js";
 import { storyPlaces } from "../player/geo.js";
 import { edtfYearRange } from "../player/dates.js";
-import type { DateTextParser } from "./dates.js";
-import { MapEditor, MapEditorHelp, type MapEditorHandle } from "./MapEditor.js";
+import { shapeDateText, type DateTextParser } from "./dates.js";
+import { MapEditor, MapEditorHelp, type MapEditorHandle, type ShapeDateText } from "./MapEditor.js";
 import type { MapEditorStrings } from "./mapEditorStrings.js";
 import { addImage, slideDate, type NewImage } from "./model.js";
 import { editorToPlace, placeToEditor } from "./placeShapes.js";
@@ -90,6 +90,13 @@ export function PlaceMapDialog({
   const [dates, setDates] = useState(() => new Map<string, StoryDate | undefined>());
   const [message, setMessage] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  // How shapes' dates read in the story's language, once that's loaded.
+  const [shapeDates, setShapeDates] = useState<ShapeDateText>();
+  useEffect(() => {
+    let live = true;
+    void shapeDateText(doc.language).then((text) => { if (live) setShapeDates(text); });
+    return () => { live = false; };
+  }, [doc.language]);
   const imageInput = useRef<HTMLInputElement>(null);
   const shapesInput = useRef<HTMLInputElement>(null);
 
@@ -166,6 +173,7 @@ export function PlaceMapDialog({
           dark={dark}
           toolbarTop={BAR_HEIGHT + 12}
           overlayNames={false}
+          shapeDates={shapeDates}
           strings={mapStrings}
           renderOverlayOptions={(key) => (
             <OverlayDateField

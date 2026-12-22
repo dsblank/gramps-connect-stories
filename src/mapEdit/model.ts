@@ -3,13 +3,13 @@
 // mapItemToGeoJson), with nothing dropped on the way. terra-draw only
 // knows single Points, LineStrings and Polygons with 2D, at-most-9-decimal
 // coordinates, and only keeps the few properties the editor itself sets
-// (name/color/opacity) --
+// (name/color/opacity/dates) --
 // while a KML, GeoJSON or GPX file can hold multi-part shapes, arbitrary
 // properties and a GPS track's per-point times. So:
 //
 //   - a multi-part shape is split into single parts that share a group,
-//     and rejoined on save (parts whose name/colour/opacity were changed
-//     apart become separate shapes, since one KML Placemark has one style);
+//     and rejoined on save (parts whose name/colour/opacity/dates were
+//     changed apart become separate shapes, since one KML Placemark has one style);
 //   - every other property is set aside per part and put back on save;
 //   - a track's times are kept only while its points are unchanged --
 //     reshaped, it no longer matches the recording, so it saves as a plain
@@ -19,6 +19,7 @@
 //     crosses itself) is "locked": shown but not editable, and saved back
 //     exactly as it was, rather than silently left out of the save.
 import type { Feature, Geometry, LineString, Point, Polygon, Position } from "geojson";
+import { edtfToTimespan, shapeTimespan, timespanToEdtf } from "../shapeDates.js";
 
 /** What the editor reads and writes on each terra-draw feature itself. */
 const EDITOR_OWNED = new Set(["name", "color", "opacity"]);
@@ -39,6 +40,8 @@ export interface EditablePart {
   name?: string;
   color?: string;
   opacity?: number;
+  /** The shape's own dates (shapeDates.ts), as an EDTF interval. */
+  dates?: string;
 }
 
 interface PartSource {
@@ -46,6 +49,9 @@ interface PartSource {
   /** Position within its group, so rejoined parts keep their order. */
   index: number;
   extra: Record<string, unknown>;
+  /** The dates it was loaded with: while they're unchanged, `extra` keeps
+   * the file's own `timespan` exactly as it was. */
+  dates?: string;
   /** A track part's per-point times, and the (2D, rounded) points they
    * belong to -- kept only while the saved points still match. */
   times?: string[];
@@ -123,6 +129,7 @@ export function prepareForEditing(features: Feature[], firstIndex = 0): EditSess
     if (!feature.geometry) return;
     const properties = (feature.properties ?? {}) as Record<string, unknown>;
     const extra = extraProperties(properties);
+    const dates = timespanToEdtf(shapeTimespan(feature));
     const geometries = singleParts(feature.geometry);
     const times = partTimes(feature, geometries.length);
     const opacityRaw = Number(properties.opacity);
@@ -132,7 +139,7 @@ export function prepareForEditing(features: Feature[], firstIndex = 0): EditSess
       const partTimesHere = times[index];
       const keepTimes = geometry.type === "LineString" && partTimesHere?.length === geometry.coordinates.length;
       session.sources.set(sourceKey, {
-        group: `f${f}`, index, extra,
+        group: `f${f}`, index, extra, dates,
         ...(keepTimes ? { times: partTimesHere, coords: geometry.coordinates } : {}),
       });
       const part: EditablePart = {
@@ -140,6 +147,7 @@ export function prepareForEditing(features: Feature[], firstIndex = 0): EditSess
         name: typeof properties.name === "string" ? properties.name : undefined,
         color: typeof properties.color === "string" ? properties.color : undefined,
         ...(geometry.type === "Polygon" ? { opacity } : {}),
+        ...(dates ? { dates } : {}),
       };
       if (geometry.type === "Polygon" && geometry.coordinates.length > 1) session.locked.set(sourceKey, part);
       else session.parts.push(part);
@@ -179,6 +187,7 @@ export interface SavedPart {
   name?: string;
   color?: string;
   opacity?: number;
+  dates?: string;
 }
 
 const samePositions = (a: Position[], b: Position[]) =>
@@ -213,7 +222,7 @@ export function assembleForSaving(session: EditSession, saved: SavedPart[]): Fea
   for (const entry of entries) {
     const { part, source } = entry;
     const key = source
-      ? `${source.group}|${part.name ?? ""}|${part.color ?? ""}|${part.opacity ?? ""}`
+      ? `${source.group}|${part.name ?? ""}|${part.color ?? ""}|${part.opacity ?? ""}|${part.dates ?? ""}`
       : `new${newCount++}`;
     const bucket = buckets.get(key);
     if (bucket) bucket.push(entry);
@@ -234,12 +243,16 @@ export function assembleForSaving(session: EditSession, saved: SavedPart[]): Fea
           && samePositions(part.geometry.coordinates, source.coords)
           ? source.times
           : undefined);
+      const { timespan: _timespan, ...undated } = first.source?.extra ?? {};
+      const extra = first.source && first.source.dates === first.part.dates
+        ? first.source.extra
+        : { ...undated, ...(first.part.dates ? { timespan: edtfToTimespan(first.part.dates) } : {}) };
       const allTimed = bucket.every((e) => e.part.geometry.type === "LineString") && times.every(Boolean);
       return {
         type: "Feature",
         geometry,
         properties: {
-          ...(first.source?.extra ?? {}),
+          ...extra,
           ...(first.part.color !== undefined ? { color: first.part.color } : {}),
           ...(first.part.name ? { name: first.part.name } : {}),
           ...(first.part.opacity !== undefined ? { opacity: first.part.opacity } : {}),

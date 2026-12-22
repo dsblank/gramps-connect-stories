@@ -124,6 +124,13 @@ EDTF (textual dates, non-Gregorian calendars).
 A slide whose place has no `lat`/`lon` and no `geometry` has no position;
 a viewer shows it without moving the map.
 
+A feature in `geometry` MAY have a `timespan` property, `{ "begin", "end" }`,
+each a year, a year and month, or a date (`"1819-12-14"`), either of which may
+be missing: when that shape applied. A viewer showing a historical basemap for
+a year SHOULD hide shapes whose `timespan` doesn't include that year, and of
+several with the same `name`, show the latest that does. With no year, it
+SHOULD show the latest of them.
+
 #### 3.3.1 Overlay
 
 | Field | Type | Required | Meaning |

@@ -38,6 +38,7 @@ import { defaultColors } from "../player/theme.js";
 import { mapEditorStringsFor, type MapEditorStrings } from "./mapEditorStrings.js";
 import { browserLanguages } from "./strings.js";
 import { newId } from "../newId.js";
+import { edtfToTimespan, timespanToEdtf, type Timespan } from "../shapeDates.js";
 
 type DrawMode = "point" | "linestring" | "polygon" | "rectangle" | "select";
 
@@ -105,6 +106,14 @@ export interface MapEditorHandle {
   addFeatures: (features: Feature[]) => void;
 }
 
+/** How a shape's dates are shown and typed, in the host's language and
+ * date format. */
+export interface ShapeDateText {
+  format: (span: Timespan) => string;
+  /** The typed date as EDTF; undefined when it isn't one that can be used. */
+  parse: (text: string) => string | undefined;
+}
+
 export interface MapEditorProps {
   /** What to edit: null while the host is still loading it (the map shows,
    * and fills in once this arrives). Read once; later changes are
@@ -133,6 +142,8 @@ export interface MapEditorProps {
   overlayNames?: boolean;
   /** More fields for the selected image overlay, below its own. */
   renderOverlayOptions?: (image: string) => ReactNode;
+  /** Lets a selected shape have dates of its own; none, no field for them. */
+  shapeDates?: ShapeDateText;
   strings?: Partial<MapEditorStrings>;
 }
 
@@ -315,9 +326,45 @@ function extendBounds(bounds: maplibregl.LngLatBounds, geometry: Geometry): void
   }
 }
 
+/** The selected shape's own dates, as text. While what's typed isn't a
+ * usable date, the shape keeps the last one that was. Keyed by shape in the
+ * parent, so the text starts over with each. */
+function ShapeDatesField({ initial, text, strings, disabled, onChange }: {
+  initial: string | undefined;
+  text: ShapeDateText;
+  strings: MapEditorStrings;
+  disabled: boolean;
+  onChange: (dates: string | undefined) => void;
+}) {
+  const [typed, setTyped] = useState(() => {
+    const span = edtfToTimespan(initial);
+    return span ? text.format(span) : "";
+  });
+  const [readable, setReadable] = useState(true);
+  return (
+    <TextInput
+      size="xs"
+      maw={220}
+      label={strings.shapeDates}
+      description={strings.shapeDatesHint}
+      value={typed}
+      error={readable ? undefined : strings.shapeDatesUnreadable}
+      disabled={disabled}
+      onChange={(e) => {
+        const next = e.currentTarget.value;
+        setTyped(next);
+        const dates = next.trim() ? timespanToEdtf(edtfToTimespan(text.parse(next))) : undefined;
+        const ok = !next.trim() || dates !== undefined;
+        setReadable(ok);
+        if (ok) onChange(dates);
+      }}
+    />
+  );
+}
+
 export const MapEditor = forwardRef<MapEditorHandle, MapEditorProps>(function MapEditor({
   initial, initialView, resolveImage, releaseImage, onAddImage, onStatus, onError, dark = false, defaultColor, labelColors,
-  toolbarTop = 12, overlayNames = true, renderOverlayOptions, strings: stringOverrides,
+  toolbarTop = 12, overlayNames = true, renderOverlayOptions, shapeDates, strings: stringOverrides,
 }, ref) {
   const strings = { ...mapEditorStringsFor(...browserLanguages()), ...stringOverrides };
   // Callbacks and words the once-per-map listeners below read, kept live.
@@ -1182,7 +1229,7 @@ export const MapEditor = forwardRef<MapEditorHandle, MapEditorProps>(function Ma
       type: "Feature" as const,
       geometry: part.geometry,
       properties: {
-        mode: part.mode, sourceKey: part.sourceKey, color: part.color, name: part.name,
+        mode: part.mode, sourceKey: part.sourceKey, color: part.color, name: part.name, dates: part.dates,
         ...(part.mode === "polygon" ? { opacity: part.opacity } : {}),
       },
     })) as GeoJSONStoreFeatures[]);
@@ -1246,12 +1293,14 @@ export const MapEditor = forwardRef<MapEditorHandle, MapEditorProps>(function Ma
             : undefined;
           const color = f.properties?.color as string | undefined;
           const sourceKey = f.properties?.sourceKey;
+          const dates = f.properties?.dates as string | undefined;
           return {
             ...(typeof sourceKey === "string" ? { sourceKey } : {}),
             geometry: f.geometry as EditableGeometry,
             ...(color !== undefined ? { color } : {}),
             ...(name ? { name } : {}),
             ...(regionOpacity !== undefined ? { opacity: regionOpacity } : {}),
+            ...(dates ? { dates } : {}),
           };
         });
       const session = sessionRef.current ?? { parts: [], sources: new Map(), locked: new Map() };
@@ -1435,6 +1484,16 @@ export const MapEditor = forwardRef<MapEditorHandle, MapEditorProps>(function Ma
               disabled={!ready}
             />
           </Stack>
+        )}
+        {selectedFeature && selectedId && shapeDates && (
+          <ShapeDatesField
+            key={selectedId}
+            initial={selectedFeature.properties?.dates as string | undefined}
+            text={shapeDates}
+            strings={strings}
+            disabled={!ready}
+            onChange={(dates) => drawRef.current?.updateFeatureProperties(selectedId, { dates })}
+          />
         )}
         {/* Only a selected image overlay offers this -- purely shows or
             hides the 4 corner-drag handles (see setCornerHandlesVisible's
