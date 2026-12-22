@@ -153,7 +153,7 @@ export const EDITOR_ENGLISH: EditorStrings = {
   importNothing: (fileName) => `${fileName} has no shapes in it.`,
   overlayAlready: "That image is already on this map.",
   overlayDate: "Years it shows",
-  overlayDateHint: "e.g. 1850, or 1850 to 1880. With historical maps, it's hidden on slides outside them.",
+  overlayDateHint: "e.g. 1850, or from 1850 to 1880. With historical maps, it's hidden on slides outside them.",
   cancel: "Cancel",
   done: "Done",
   photos: "Photos",

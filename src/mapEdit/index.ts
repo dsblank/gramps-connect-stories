@@ -9,6 +9,8 @@ export {
   IMAGE_OVERLAY_PROPERTY, isKmlLine, isKmlRegion, lineCoordsOf, mapFileText, mapItemToGeoJson, MAX_UNZIPPED_KML_BYTES, MEDIA_HANDLE_PREFIX,
   overlaySourceOfText, parseMapFile, polygonRingsOf, SOURCE_PROPERTY, type ImageOverlay,
 } from "./mapFile.js";
+export { edtfToTimespan, shapesInYear, shapeTimespan, timespanToEdtf, type Timespan } from "../shapeDates.js";
+export { timespanToDate } from "./timespanDate.js";
 export {
   cornersFromBox, kmlBounds, kmlCenter, kmlOverlayBounds, kmlOverlayCenter, mercatorBearing, mercatorDistance, rotatePoint,
   scalePoint, unionBounds, type OverlayCorners,
