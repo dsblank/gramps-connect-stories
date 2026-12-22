@@ -6,8 +6,8 @@ export {
   type EditableGeometry, type EditablePart, type EditMode, type EditSession, type SavedPart,
 } from "./model.js";
 export {
-  IMAGE_OVERLAY_PROPERTY, isKmlLine, isKmlRegion, lineCoordsOf, mapItemToGeoJson, MEDIA_HANDLE_PREFIX, overlaySourceOfText,
-  parseMapFile, polygonRingsOf, SOURCE_PROPERTY, type ImageOverlay,
+  IMAGE_OVERLAY_PROPERTY, isKmlLine, isKmlRegion, lineCoordsOf, mapFileText, mapItemToGeoJson, MAX_UNZIPPED_KML_BYTES, MEDIA_HANDLE_PREFIX,
+  overlaySourceOfText, parseMapFile, polygonRingsOf, SOURCE_PROPERTY, type ImageOverlay,
 } from "./mapFile.js";
 export {
   cornersFromBox, kmlBounds, kmlCenter, kmlOverlayBounds, kmlOverlayCenter, mercatorBearing, mercatorDistance, rotatePoint,

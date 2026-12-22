@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { Feature } from "geojson";
-import { IMAGE_OVERLAY_PROPERTY, isKmlRegion, mapItemToGeoJson, MEDIA_HANDLE_PREFIX, overlaySourceOfText, parseMapFile } from "../mapEdit/mapFile.js";
+import { strToU8, zipSync } from "fflate";
+import { IMAGE_OVERLAY_PROPERTY, isKmlRegion, mapFileText, mapItemToGeoJson, MAX_UNZIPPED_KML_BYTES, MEDIA_HANDLE_PREFIX, overlaySourceOfText, parseMapFile } from "../mapEdit/mapFile.js";
 import { cornersFromBox, kmlBounds, kmlOverlayBounds, mercatorBearing, mercatorDistance, rotatePoint, scalePoint, unionBounds } from "../mapEdit/geometry.js";
 import { addToSession, assembleForSaving, lockPart, prepareForEditing, type SavedPart } from "../mapEdit/model.js";
 
@@ -262,5 +263,29 @@ describe("overlay geometry", () => {
     assert.deepEqual(kmlOverlayBounds(overlays), [5, 4, 7, 6]);
     assert.deepEqual(unionBounds(kmlBounds(features), kmlOverlayBounds(overlays)), [-1, 0, 7, 6]);
     assert.deepEqual(unionBounds(null, [1, 2, 3, 4]), [1, 2, 3, 4]);
+  });
+});
+
+describe("mapFileText", () => {
+  it("passes a plain file through", () => {
+    assert.equal(mapFileText(strToU8("<kml>é</kml>")), "<kml>é</kml>");
+  });
+
+  it("finds a KMZ's main KML", () => {
+    const zip = (names: string[]) => zipSync(Object.fromEntries(names.map((n) => [n, strToU8(n)])));
+    assert.equal(mapFileText(zip(["a.kml", "files/b.kml", "doc.kml"])), "doc.kml");
+    assert.equal(mapFileText(zip(["__MACOSX/._OH.kml", "files/b.kml", "OH.KML"])), "OH.KML");
+    assert.equal(mapFileText(zip(["map.png", "files/b.kml"])), "files/b.kml");
+    assert.throws(() => mapFileText(zip(["map.png"])), /no KML/);
+  });
+
+  it("refuses a KML that would unpack too large", () => {
+    const bytes = zipSync({ "doc.kml": strToU8("<kml/>") });
+    // The size the zip's directory claims (offset 24 of its entry).
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let entry = 0;
+    while (view.getUint32(entry, true) !== 0x02014b50) entry++;
+    view.setUint32(entry + 24, MAX_UNZIPPED_KML_BYTES + 1, true);
+    assert.throws(() => mapFileText(bytes), /too large/);
   });
 });
