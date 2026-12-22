@@ -183,7 +183,7 @@ the name only, and only when clicked. Pass `placeSearch` to use another
 service, or `placeSearch={null}` to leave it out.
 
 **Edit map** opens the place's map full screen: draw shapes (points,
-lines, areas) or import them from a KML, GPX or GeoJSON file, and lay
+lines, areas) or import them from a KML, KMZ, GPX or GeoJSON file, and lay
 scans of old maps over it (stored at up to 2048px, PNG when they have
 transparency), moving, resizing, rotating or dragging their corners to
 line them up, with the years each one shows. The map editor itself is

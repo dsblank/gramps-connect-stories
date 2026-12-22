@@ -6,7 +6,7 @@ import { useMemo, useRef, useState } from "react";
 import { ActionIcon, Box, Button, Group, Modal, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import type { MediaItem, Place, StoryDate, StoryDoc } from "../types.js";
 import { optimizeImage } from "../image.js";
-import { parseMapFile } from "../mapEdit/index.js";
+import { mapFileText, parseMapFile } from "../mapEdit/index.js";
 import { storyPlaces } from "../player/geo.js";
 import { edtfYearRange } from "../player/dates.js";
 import type { DateTextParser } from "./dates.js";
@@ -134,9 +134,9 @@ export function PlaceMapDialog({
     setMessage(null);
     for (const file of chosen) {
       try {
-        // A KML GroundOverlay's picture lives outside the file; only shapes
+        // A KML GroundOverlay's picture lives outside the KML; only shapes
         // come in.
-        const features = parseMapFile(await file.text()).filter((f) => f.properties?.["@geometry-type"] !== "groundoverlay");
+        const features = parseMapFile(mapFileText(new Uint8Array(await file.arrayBuffer()))).filter((f) => f.properties?.["@geometry-type"] !== "groundoverlay");
         if (features.length === 0) setMessage(strings.importNothing(file.name));
         else editorRef.current?.addFeatures(features);
       } catch {
@@ -212,7 +212,7 @@ export function PlaceMapDialog({
           onChange={(e) => { const chosen = [...(e.currentTarget.files ?? [])]; e.currentTarget.value = ""; void addImages(chosen); }}
         />
         <input
-          ref={shapesInput} type="file" accept=".kml,.gpx,.geojson,.json,application/vnd.google-earth.kml+xml,application/gpx+xml,application/geo+json" multiple hidden
+          ref={shapesInput} type="file" accept=".kml,.kmz,.gpx,.geojson,.json,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/gpx+xml,application/geo+json" multiple hidden
           onChange={(e) => { const chosen = [...(e.currentTarget.files ?? [])]; e.currentTarget.value = ""; void importShapes(chosen); }}
         />
       </Box>

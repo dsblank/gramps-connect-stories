@@ -1,4 +1,4 @@
-// Reading and writing map files: KML, GPX and GeoJSON in (read into GeoJSON
+// Reading and writing map files: KML (or KMZ, zipped KML), GPX and GeoJSON in (read into GeoJSON
 // features, with each format's own colours where they're reliable), and
 // GeoJSON out, with image overlays as Polygon features marked
 // IMAGE_OVERLAY_PROPERTY. A GeoJSON overlay's `image` names its picture;
@@ -13,6 +13,7 @@
 // @tmcw/togeojson's GPX/KML readers put them.
 import type { Feature, FeatureCollection, GeoJsonObject, Geometry, Position } from "geojson";
 import { gpx, kml } from "@tmcw/togeojson";
+import { unzipSync } from "fflate";
 import type { OverlayCorners } from "./geometry.js";
 
 /** An image overlay's picture, as a Media handle behind this marker (not a
@@ -57,6 +58,33 @@ function asGroundOverlay(feature: Feature): Feature {
     ...feature,
     properties: { ...rest, "@geometry-type": "groundoverlay", icon: `${MEDIA_HANDLE_PREFIX}${image}` },
   };
+}
+
+/** The most KML a KMZ may unpack to: well above any real map file, and low
+ * enough that a tiny zip made to expand enormously can't use up memory. */
+export const MAX_UNZIPPED_KML_BYTES = 200 * 1024 * 1024;
+
+/** A map file's text, for parseMapFile: the file itself, or for a KMZ (told
+ * by its content, like parseMapFile's formats) the KML inside it. That's
+ * doc.kml by convention, else the first .kml at the top of the zip, else the
+ * first anywhere. Nothing else in the zip is unpacked, so its pictures are
+ * left behind. Throws for a zip with no KML, or too much of it. */
+export function mapFileText(bytes: Uint8Array): string {
+  const decode = (data: Uint8Array) => new TextDecoder().decode(data);
+  // "PK\x03\x04": a zip's first entry.
+  if (!(bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04)) return decode(bytes);
+  const found: { name: string; size: number }[] = [];
+  unzipSync(bytes, {
+    filter: (f) => {
+      // macOS adds a "__MACOSX/._doc.kml" beside each file, which isn't KML.
+      if (/\.kml$/i.test(f.name) && !f.name.startsWith("__MACOSX/")) found.push({ name: f.name, size: f.originalSize });
+      return false;
+    },
+  });
+  const main = found.find((f) => f.name.toLowerCase() === "doc.kml") ?? found.find((f) => !f.name.includes("/")) ?? found[0];
+  if (!main) throw new Error("no KML file in the zip");
+  if (main.size > MAX_UNZIPPED_KML_BYTES) throw new Error("the zipped KML file is too large");
+  return decode(unzipSync(bytes, { filter: (f) => f.name === main.name })[main.name]);
 }
 
 /** A map file's text, as GeoJSON features. The format is read off the
